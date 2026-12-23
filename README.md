@@ -119,6 +119,17 @@ make -C tests/mat-mul/C compile
 make -C tests/mat-mul/C run CPUS=2-31 CPU=2
 ```
 
+## Checking the counters
+
+On processors without AVX-512, or with fewer free counters, use the short event list. The path is relative to `tests/mat-mul/C`:
+
+```bash
+make -C tests/mat-mul/C compile
+make -C tests/mat-mul/C run CPUS=0 EVENTS_FILE=../../../my_papi/conf/events_matmul_laptop.cfg
+```
+
+Multiplying two 1024x1024 matrices takes 2 x 1024^3 = 2,147,483,648 floating-point operations, so `scalar_double` should be very close to that number. An Intel Core i7-8750H gives exactly that value on a single CPU.
+
 ## Known limitations
 
 - The event presets were chosen for the Intel server of the thesis. Other processors may need different names, or fewer events at once.

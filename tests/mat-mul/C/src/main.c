@@ -184,7 +184,13 @@ int main(int argc, char const *argv[])
     }
 
     // ! Start measure
-    my_prepare_measure(file, num_cpus, cpus);
+    // Another list of events can be chosen with the EVENTS_FILE variable
+    char *events_file = getenv("EVENTS_FILE");
+    if (events_file == NULL || events_file[0] == '\0')
+    {
+        events_file = file;
+    }
+    my_prepare_measure(events_file, num_cpus, cpus);
     my_start_measure();
 #endif // MY_PAPI
 
