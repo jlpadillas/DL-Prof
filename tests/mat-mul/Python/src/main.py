@@ -5,7 +5,7 @@
 __author__ = "Juan Luis Padilla Salomé"
 __copyright__ = "Copyright 2021"
 __credits__ = ["University of Cantabria", "Pablo Abad", "Pablo Prieto"]
-__license__ = "GPL"
+__license__ = "GPL-3.0"
 __version__ = "1.0.0"
 __maintainer__ = "Juan Luis Padilla Salomé"
 __email__ = "juan-luis.padilla@alumnos.unican.es"
@@ -23,6 +23,7 @@ if __name__ == "__main__":
     """
 
     # standard library
+    import os
     import sys
 
     # 3rd party packages
@@ -91,7 +92,7 @@ if __name__ == "__main__":
 
     # Add the source path and import the library
     sys.path.insert(0, str(SRC_DIR))
-    from MyPapi import MyPapi
+    from MyPapi_clean import MyPapi
 
     # ----------------------------------------------------------------------- #
     # Params for the measure
@@ -100,12 +101,10 @@ if __name__ == "__main__":
     libname = LIB_DIR / "libmy_papi.so"
 
     # Load a file with the events
-    events_file = CFG_DIR / "events_node_matmul.cfg"
+    events_file = CFG_DIR / "events_matmul.cfg"
 
-    # Measures on all cpus
-    # cpus = None
-    # ! modify this to get the num of cpus automatic
-    cpus = list(range(2, 32))
+    # Measures the cpus this process can run on (see taskset)
+    cpus = sorted(os.sched_getaffinity(0))
 
     # Output file with the measures
     csv_file = None

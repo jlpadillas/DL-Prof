@@ -27,7 +27,7 @@ clean:
 setup:
 	mkdir -p ${BIN_DIR} ${CFG_DIR} ${LIB_DIR} ${SRC_DIR}
 
-compile:
+compile: setup
 # Compile my_papi library
 	${CC} ${CFLAGS} -fPIC -c ${SRC_DIR}/my_papi.c -o ${BIN_DIR}/my_papi.o
 	${CC} -shared -o ${LIB_DIR}/libmy_papi.so ${BIN_DIR}/my_papi.o -L/usr/local/lib -lpapi

@@ -3,7 +3,6 @@
 
 # TensorFlow ≥2.0 is required
 import os
-from numpy.core.fromnumeric import size
 import tensorflow as tf
 from tensorflow.keras.datasets import cifar100
 assert tf.__version__ >= "2.0"
@@ -36,10 +35,10 @@ y_valid, y_train = y_train_full[:5000], y_train_full[5000:]
 X_test = X_test / 255.
 
 model = keras.models.Sequential([
-    keras.layers.Flatten(input_shape=[28, 28]),
+    keras.layers.Flatten(input_shape=[32, 32, 3]),
     keras.layers.Dense(300, activation="relu"),
     keras.layers.Dense(100, activation="relu"),
-    keras.layers.Dense(10, activation="softmax")
+    keras.layers.Dense(100, activation="softmax")
 ])
 
 model.compile(loss="sparse_categorical_crossentropy",

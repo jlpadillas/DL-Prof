@@ -208,6 +208,12 @@ int my_prepare_measure(char *input_file_name, int num_cpus, int *cpus)
     {
         num_events++;
     }
+    if (num_events < 1 || num_events > MAX_EVENTS)
+    {
+        fprintf(stderr, "[MyPapi] Error: '%s' has %zu events, expected 1-%d\n",
+                input_file_name, num_events, MAX_EVENTS);
+        exit(EXIT_FAILURE);
+    }
     /* ----------------------- END FIRST READ of file ---------------------- */
 
     events = (char **)calloc(sizeof(char **), num_events);

@@ -17,6 +17,9 @@ SRC_DIR = src
 CFLAGS = -Wall -Werror
 # Compiler to use
 CC = gcc
+# CPUs to use (all by default). The thesis used CPUS=2-31 and CPU=2
+CPUS ?= $(shell echo 0-$$(($$(nproc) - 1)))
+CPU ?= 0
 # Events to measure with perf
 EVENTS = $(shell perf list | grep fp_ | mawk '{print}' ORS=',' | sed 's/ //g')cycles,instructions
 # --------------------------------------------------------------------------- #
@@ -56,28 +59,18 @@ compile_optimized: compile
 
 run:
 # Executing the program with my_papi library
-	taskset -c 2-31 ./${BIN_DIR}/main_papi SEQ 1024 NORMAL
-	taskset -c 2-31 ./${BIN_DIR}/main_papi SEQ 1024 TRANSPOSE
-	taskset -c 2-31 ./${BIN_DIR}/main_papi SEQ 1024 MULTITHREAD
-	taskset -c 2 ./${BIN_DIR}/main_papi SEQ 1024 MULTITHREAD
+	taskset -c ${CPUS} ./${BIN_DIR}/main_papi SEQ 1024 NORMAL
+	taskset -c ${CPUS} ./${BIN_DIR}/main_papi SEQ 1024 TRANSPOSE
+	taskset -c ${CPUS} ./${BIN_DIR}/main_papi SEQ 1024 MULTITHREAD
+	taskset -c ${CPU} ./${BIN_DIR}/main_papi SEQ 1024 MULTITHREAD
 # --------------------------------------------------------------------------- #
 
 run_with_perf:
 # Executing the program and measures with perf
-	taskset -c 2-31 perf stat -e ${EVENTS} ./${BIN_DIR}/main_perf SEQ 512 NORMAL
-	taskset -c 2-31 perf stat -e ${EVENTS} ./${BIN_DIR}/main_perf SEQ 512 TRANSPOSE
-	taskset -c 2-31 perf stat -e ${EVENTS} ./${BIN_DIR}/main_perf SEQ 512 MULTITHREAD
-	taskset -c 2 perf stat -e ${EVENTS} ./${BIN_DIR}/main_perf SEQ 512 MULTITHREAD
-# --------------------------------------------------------------------------- #
-
-test:
-# Compile my_papi library
-	make -C ${MP_PATH} compile
-# Compile and execute test file
-	${CC} ${CFLAGS} ${SRC_DIR}/test.c -o ${BIN_DIR}/test -DMY_PAPI \
-		-Wl,-rpath=${MP_LIB_DIR} ${BIN_DIR}/matrix.o -L${MP_LIB_DIR} -lmy_papi \
-		-I${MP_SRC_DIR} -pthread
-	./${BIN_DIR}/test
+	taskset -c ${CPUS} perf stat -e ${EVENTS} ./${BIN_DIR}/main_perf SEQ 512 NORMAL
+	taskset -c ${CPUS} perf stat -e ${EVENTS} ./${BIN_DIR}/main_perf SEQ 512 TRANSPOSE
+	taskset -c ${CPUS} perf stat -e ${EVENTS} ./${BIN_DIR}/main_perf SEQ 512 MULTITHREAD
+	taskset -c ${CPU} perf stat -e ${EVENTS} ./${BIN_DIR}/main_perf SEQ 512 MULTITHREAD
 # --------------------------------------------------------------------------- #
 
 # ! Permissions are needed to execute the perf/PAPI commands w/o sudo

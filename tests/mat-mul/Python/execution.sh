@@ -3,12 +3,14 @@
 CC=$(which python3)
 
 # Define the directories/path to the files
-HOME_DIR="/afs/atc.unican.es/u/j/juan"
-TEST_DIR="${HOME_DIR}/DL-Prof/tests/mat-mul/Python"
+TEST_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SRC_DIR="${TEST_DIR}/src"
 OUT_DIR="${TEST_DIR}/out"
-# Creates the output folder
-# mkdir -p ${OUT_DIR}
+# CPUs to use (all by default). The thesis used CPUS=2-31
+CPUS="${CPUS:-0-$(($(nproc) - 1))}"
+
+# The programs use paths relative to this folder
+cd "${TEST_DIR}" || exit 1
 
 # Set the program to execute
 PROGRAM="${SRC_DIR}/main.py"
@@ -37,7 +39,7 @@ for mat_type in "${MATRIX_TYPE[@]}"; do
             printf '\nStarting measure of matrix:\t%s\t%s\t%s\n' "$mat_type" "$mat_size" "$mul_type"
             for (( i = 0; i < NUM_EXECUTIONS; i++ )); do
                 { time \
-                    eval taskset -c 2-31 "${CC}" "${PROGRAM}" "${mat_type}" "${mat_size}" "${mul_type}" \
+                    eval taskset -c "${CPUS}" "${CC}" "${PROGRAM}" "${mat_type}" "${mat_size}" "${mul_type}" \
                     "${OUT_DIR}/matmul_${mat_type}_${mat_size}.csv" \
                     2>> "${STDERR_FILE}" ; } 2>> "${TIME_FILE}"
             done

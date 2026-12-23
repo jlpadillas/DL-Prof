@@ -17,6 +17,9 @@ OUT_DIR = out
 SRC_DIR = src
 # Compiler to use
 CC = python3
+# CPUs to use (all by default). The thesis used CPUS=2-31 and CPU=2
+CPUS ?= $(shell echo 0-$$(($$(nproc) - 1)))
+CPU ?= 0
 # Events to measure with perf
 EVENTS = $(shell perf list | grep fp_ | mawk '{print}' ORS=',' | sed 's/ //g')cycles,instructions
 # --------------------------------------------------------------------------- #
@@ -38,17 +41,16 @@ compile:
 # --------------------------------------------------------------------------- #
 
 run:
-# Executing the program with my_papi library for Python
-	taskset -c 2-31 ${CC} ${SRC_DIR}/main_papi.py SEQ 1024
-	taskset -c 2-31 ${CC} ${SRC_DIR}/main_papi.py RAND 1024
-	taskset -c 2-31 ${CC} ${SRC_DIR}/main_papi.py EMPTY 1024
-	taskset -c 2 ${CC} ${SRC_DIR}/main_papi.py SEQ 1024
-# taskset -c 2 ${CC} ${SRC_DIR}/main_papi.py SEQ 4096
+# Executing the program with my_papi library for Python. Plain Python is slow,
+# so the matrices are small
+	taskset -c ${CPUS} ${CC} ${SRC_DIR}/main.py SEQ 256 TRANSPOSE
+	taskset -c ${CPUS} ${CC} ${SRC_DIR}/main.py RAND 256 TRANSPOSE
+	taskset -c ${CPUS} ${CC} ${SRC_DIR}/main.py SEQ 256 MULTITHREAD
+	taskset -c ${CPU} ${CC} ${SRC_DIR}/main.py SEQ 256 MULTITHREAD
 
 run_with_perf:
 # Executing the program and measures with perf
-	taskset -c 2-31 perf stat -e ${EVENTS} ${CC} ${SRC_DIR}/main.py SEQ 4096
-# taskset -c 2 perf stat -e ${EVENTS} ${CC} ${SRC_DIR}/main.py SEQ 4096
+	taskset -c ${CPUS} perf stat -e ${EVENTS} ${CC} ${SRC_DIR}/main.py SEQ 256 TRANSPOSE
 # --------------------------------------------------------------------------- #
 
 # ! Permissions are needed to execute the perf/PAPI commands w/o sudo

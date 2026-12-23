@@ -5,7 +5,7 @@
 __author__ = "Juan Luis Padilla Salomé"
 __copyright__ = "Copyright 2021"
 __credits__ = ["University of Cantabria", "Pablo Abad", "Pablo Prieto"]
-__license__ = "GPL"
+__license__ = "GPL-3.0"
 __version__ = "1.0.0"
 __maintainer__ = "Juan Luis Padilla Salomé"
 __email__ = "juan-luis.padilla@alumnos.unican.es"
@@ -23,7 +23,7 @@ if __name__ == "__main__":
     import os
 
     # Forces the program to execute on CPU
-    os.environ['CUDA_VISIBLE_DEVICES'] = '0'
+    os.environ['CUDA_VISIBLE_DEVICES'] = '-1'
 
     # Just disables the warning, doesn't take advantage of AVX/FMA to run faster
     os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'

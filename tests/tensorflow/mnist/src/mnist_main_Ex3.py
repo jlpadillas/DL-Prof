@@ -21,7 +21,7 @@ import os
 
 # ! ---------------------------------------------------------------------------
 # Forces the program to execute on CPU
-os.environ['CUDA_VISIBLE_DEVICES'] = '0'
+os.environ['CUDA_VISIBLE_DEVICES'] = '-1'
 # Just disables the warning, doesn't take advantage of AVX/FMA to run faster
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
 # ! ---------------------------------------------------------------------------
@@ -42,13 +42,8 @@ FLAGS = flags.FLAGS
 # ! ---------------------------------------------------------------------------
 import sys
 import pathlib
-# Absolute path to this file
-# MY_PAPI_DIR = pathlib.Path().absolute()
-# Now, we have to move to the root of this workspace ([prev. path]/TFG)
-# MY_PAPI_DIR = MY_PAPI_DIR.parent.parent.parent.parent.absolute()
-# ! Remove next line for a automatic find of TFG folder
-# os.getcwd()
-MY_PAPI_DIR = pathlib.Path("/afs/atc.unican.es/u/j/juan/PAPI-for-python-and-tf2")
+# Root of the repository, from the absolute path to this file
+MY_PAPI_DIR = pathlib.Path(__file__).resolve().parents[4]
 # From the root (TFG/) access to my_papi dir. and its content
 MY_PAPI_DIR = MY_PAPI_DIR / "my_papi"
 # Folder where the configuration files are located
