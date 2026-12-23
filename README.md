@@ -1,58 +1,126 @@
-# Deep-Learning sobre Hardware de propósito general, análisis de rendimiento basado en contadores hardware
+# DL-Prof
 
-## 1.- Introducción y Objetivos
+**Measure what the CPU is really doing while your deep-learning code runs.**
 
-El objetivo marcado para este TFG es el análisis de rendimiento de aplicaciones del entorno Deep-Learning. Se trata de aplicaciones que se han extendido de manera significativa en los últimos años, y cuyas peculiaridades han propiciado la aparición de múltiples plataformas hardware para optimizar su ejecución (desde las GPUs hasta aceleradores como las TPU). A pesar de la existencia de dicho hardware, en muchas ocasiones este tipo de aplicaciones se ejecutarán sobre hardware de propósito general, por lo que resulta necesario analizar el rendimiento de este tipo de aplicaciones sobre una CPU.
+DL-Prof reads hardware performance counters (cycles, instructions, cache misses, floating-point operations...) around any region of C or Python code. It is a small C library built on top of [PAPI](https://icl.utk.edu/papi/), with a Python wrapper and ready-made Keras callbacks to profile TensorFlow training by phase, epoch or batch.
 
-En este TFG estudiaremos la forma de evaluar el rendimiento de aplicaciones escritas en TensorFlow a través de los contadores hardware de un procesador actual. El objetivo será doble: por un lado analizar aspectos generales a través de la metodología Top-Down, por otro lado, estudiar la evolución temporal (iteraciones, fases) de los eventos asociados al rendimiento.
+I wrote it for my Bachelor's thesis in Computer Engineering at the University of Cantabria (2021): *Deep learning on general-purpose hardware: a performance analysis based on hardware counters*. The original project proposal, in Spanish, is in [README.es.md](README.es.md).
 
-## 2.- Fases de Desarrollo
+## Features
 
-Vamos a intentar definir los pasos a dar con la mayor precisión posible, para que el alumno tenga claro en todo momento en qué punto se encuentra y los próximos objetivos.
+- **Per-CPU, system-wide counting.** One PAPI event set is attached to each logical CPU you choose, so the work of every thread on those CPUs is counted, including TensorFlow's thread pools.
+- **Same API in C and Python.** The Python class calls the shared library through `ctypes`.
+- **Keras callbacks.** Profile a whole `fit()`, every epoch, a single epoch or every batch without touching the model.
+- **Events defined in text files**, one per line. Presets are in [`my_papi/conf`](my_papi/conf), including one for Top-Down analysis.
+- **Two outputs:** a table on screen or a `:`-separated file.
 
-### 2.1.- Interacción del código Python con contadores hardware
+## How it works
 
-En esta primera fase analizaremos las distintas formas que existen de interaccionar, desde un código escrito en Python, con los contadores hardware del procesador. Se analizarán dos alternativas:
+```
+Keras callbacks  ->  MyPapi (Python, ctypes)  ->  libmy_papi.so (C)  ->  PAPI  ->  CPU counters
+```
 
-1. Analizar el código de Toplev [1], escrito en Python, para ver el uso que hace del comando perf [2].
+## Requirements
 
-2. Se buscará la forma de interactuar con la librería escrita en C/C++ PAPI [4], evaluando las distintas formas de interacción entre Python y C [3].
+- Linux on a machine that exposes its hardware counters. Many virtual machines and containers do not.
+- GCC, Make and PAPI. On Ubuntu: `sudo apt install build-essential libpapi-dev`
+- Python 3. TensorFlow and pandas are only needed for the Keras callbacks.
 
-En esta fase se utilizarán códigos en Python muy sencillos para comprobar que el acceso a los contadores es correcto. Habrá que buscar la forma de validar que las cuentas se hacen de manera correcta. Es posible que haya que estudiar qué pasa con códigos Python con múltiples threads [5](será necesario para más adelante).
+Counting on whole CPUs needs extra permissions. This setting lasts until the next reboot:
 
-### 2.2.- Primeros pasos con aplicaciones de Deep Learning
+```bash
+sudo sysctl -w kernel.perf_event_paranoid=0
+sudo sysctl -w kernel.nmi_watchdog=0   # frees one counter
+```
 
-En este punto será necesario aprender algunos aspectos básicos de Deep learning [6]. Qué son las redes neuronales profundas, cómo funcionan, etc. Se buscará material de apoyo apropiado para el alumno.
-Simultáneamente, se empezará a trabajar con TensorFlow [7], para familiarizarse con el entorno. Instalación, entrenamiento e inferencia en un modelo sencillo.
+[`Installation.sh`](Installation.sh) is the script used for the thesis in 2021. It upgrades system packages and builds PAPI from source, so read it before running it.
 
-### 2.3.- Evaluación de rendimiento en aplicaciones de Deep Learning
+## Build
 
-El siguiente paso consistirá en el análisis detallado de alguna aplicación real. Se utilizarán las correspondientes a los TFModels [8] de tensorflow. El objetivo será entender, mediante la medida de contadores hardware, aspectos tales como:
+```bash
+git clone https://github.com/jlpadillas/DL-Prof.git
+cd DL-Prof/my_papi
+make all        # creates lib/libmy_papi.so
+```
 
-- Parte del procesador que impone el cuello de botella al rendimiento [9].
+## Usage
 
-- Evolución de las métricas con las diferentes etapas de ejecución (forwarding vs. backpropagation, etapas de una CNN: convolución, pooling, reducción, etc.).
+### Python
 
-### 2.4.- Implicaciones sobre el rendimiento de la compartición de recursos
+Run from the root of the repository:
 
-En muchas ocasiones, la ejecución de este tipo de aplicaciones se lleva a cabo en entornos compartidos (tipo cloud) en los que comparte recursos con otras aplicaciones. En este escenario, es interesante analizar la pérdida de rendimiento que se produce, así como el efecto de diferentes herramientas para paliarla.
-Se comenzará trabajando con la herramienta del grupo BenchCast [10], que ya lleva a cabo este tipo de medidas de rendimiento, y se intentará incluir una aplicación de TFModels en la metodología.
-Se medirá la degradación de rendimiento debido a las interacciones en la LLC y se estudiará el efecto de tecnologías de repartición de LLC proporcionadas en algunos procesadores (Intel Resource Director [11]).
+```python
+import sys
+sys.path.insert(0, "my_papi/src")
+from MyPapi_clean import MyPapi     # no TensorFlow needed
 
-## 3.- Finalización
+mp = MyPapi("my_papi/lib/libmy_papi.so")
+mp.prepare_measure("events.cfg", cpus=[0, 1])   # omit cpus to use them all
 
-La parte de desarrollo debería terminar con un conjunto de resultados y un repositorio software donde consultar el trabajo realizado. En este punto, se pasaría a la redacción de la memoria.
+mp.start_measure()
+# ... code to measure ...
+mp.stop_measure()
 
-## 4.- Referencias
+mp.print_measure()                  # table on screen
+mp.print_measure("results.csv")     # append to a file
+mp.finalize_measure()
+```
 
-[1] Toplev: <https://github.com/andikleen/pmu-tools/wiki/toplev-manual>  
-[2] Linux perf: <https://perf.wiki.kernel.org/index.php/Main_Page>  
-[3] C-Python binding: <https://realpython.com/python-bindings-overview/>  
-[4] PAPI: <https://icl.utk.edu/papi/>  
-[5] Python threading: <https://realpython.com/intro-to-python-threading/>  
-[6] Deep Learning: <https://www.tensorflow.org/resources/learn-ml?hl=es-419>  
-[7] Tutoriales TensorFlow: <https://www.tensorflow.org/tutorials?hl=es-419>  
-[8] TF Model Garden: <https://github.com/tensorflow/models>  
-[9] A Top-Down method for performance analysis and counters architecture: <https://ieeexplore.ieee.org/document/6844459>  
-[10] BenchCast: <https://github.com/prietop/BenchCast>  
-[11] Intel Resource Director: <https://software.intel.com/content/www/us/en/develop/articles/introduction-to-cache-allocation-technology.html>  
+`events.cfg` holds one event name per line, for example:
+
+```
+cycles
+instructions
+```
+
+Event names depend on the processor. List yours with `papi_avail` and `papi_native_avail`.
+
+### Keras
+
+```python
+from MyPapi import MeasureOnEachEpoch
+
+callback = MeasureOnEachEpoch(
+    lib_path="my_papi/lib/libmy_papi.so",
+    events_file="events.cfg",
+    output_file="epochs.csv",
+)
+model.fit(x, y, epochs=5, callbacks=[callback])
+callback.finalize_measure()
+```
+
+| Callback | Measures |
+| --- | --- |
+| `MeasureOnTrainPhase` | The whole training phase |
+| `MeasureOnEachEpoch` | Every epoch |
+| `MeasureOnDeterminedEpoch` | Only the third epoch (index 2) |
+| `MeasureOnEachBatch` | Every training batch |
+| `MeasureEpochAndBatch` | Experimental: epochs, plus the batches of the first one |
+
+### Output file
+
+One line per CPU and event, in the form `cpu:value::event`.
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| `my_papi/src` | C library, Python wrapper and Keras callbacks |
+| `my_papi/conf` | Event lists |
+| `tests/mat-mul` | Matrix multiplication in C and Python, used to check the counters against `perf` |
+| `tests/tensorflow` | MNIST, Fashion-MNIST and CIFAR-100 experiments |
+
+## Known limitations
+
+The code is kept as it was used for the thesis, on a 32-thread server:
+
+- The Keras callbacks and the test programs measure CPUs 2 to 31. On a smaller machine, edit that range.
+- Several test programs use paths from that server or event files that are not in the repository. Point them to a file in `my_papi/conf`.
+- The library handles up to 64 CPUs and 10 events, and the processor may allow fewer events at once.
+- Any PAPI error ends the program.
+
+## Credits
+
+Author: Juan Luis Padilla Salomé. Credits: University of Cantabria, Pablo Abad and Pablo Prieto.
+
+The MNIST experiments are adapted from the [TensorFlow Model Garden](https://github.com/tensorflow/models) (Apache 2.0).
