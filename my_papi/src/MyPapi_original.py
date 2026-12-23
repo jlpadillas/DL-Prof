@@ -30,7 +30,7 @@ from dash.dependencies import Input, Output
 from dash_table.Format import Format, Scheme
 
 # Forces the program to execute on CPU
-os.environ['CUDA_VISIBLE_DEVICES'] = '0'
+os.environ['CUDA_VISIBLE_DEVICES'] = '-1'
 # Just disables the warning, doesn't take advantage of AVX/FMA to run faster
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
 
@@ -1094,11 +1094,8 @@ class MyCallbacks(keras.callbacks.Callback):
         # Creates an object of the class my_papi
         self.mp = MyPapi(lib_path=lib_path)
 
-        # Prepares the measure on ALL cpus
-        # ! modify this to get the num of cpus automatic
-        # cpus = None
-        self.cpus = list(range(2, 32))
-        # self.cpus = [2]
+        # Measures the cpus this process can run on (see taskset)
+        self.cpus = sorted(os.sched_getaffinity(0))
         self.mp.prepare_measure(events_file=events_file, cpus=self.cpus)
 
         # Save the output file variable for later
@@ -1402,10 +1399,8 @@ class MeasureEpochAndBatch(keras.callbacks.Callback):
         self.mp_epoch = MyPapi(lib_path=lib_path)
         self.mp_batch = MyPapi(lib_path=lib_path)
 
-        # Prepares the measure on ALL cpus
-        # ! modify this to get the num of cpus automatic
-        # cpus = None
-        self.cpus = list(range(2, 32))
+        # Measures the cpus this process can run on (see taskset)
+        self.cpus = sorted(os.sched_getaffinity(0))
         self.mp_epoch.prepare_measure(events_file=events_file, cpus=self.cpus)
         self.mp_batch.prepare_measure(events_file=events_file, cpus=self.cpus)
 

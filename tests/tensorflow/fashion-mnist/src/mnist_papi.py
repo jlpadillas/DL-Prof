@@ -23,7 +23,7 @@ if __name__ == "__main__":
     import os
 
     # Forces the program to execute on CPU
-    os.environ['CUDA_VISIBLE_DEVICES'] = '0'
+    os.environ['CUDA_VISIBLE_DEVICES'] = '-1'
 
     # Just disables the warning, doesn't take advantage of AVX/FMA to run faster
     os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
@@ -77,12 +77,10 @@ if __name__ == "__main__":
     libname = LIB_DIR / "libmy_papi.so"
 
     # Load a file with the events
-    events_file = CFG_DIR / "events_node_mnist_test.cfg"
+    events_file = CFG_DIR / "events_mnist_2.cfg"
 
-    # Measures on all cpus
-    # cpus = None
-    # ! modify this to get the num of cpus automatic
-    cpus = list(range(2, 32))
+    # Measures the cpus this process can run on (see taskset)
+    cpus = sorted(os.sched_getaffinity(0))
 
     # Output file with the measures
     train_output_file = "out/mnist_train_papi.csv"

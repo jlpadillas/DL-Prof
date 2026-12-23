@@ -12,7 +12,9 @@
  *   use to perform the multiplication.
  */
 
+#define _GNU_SOURCE // sched_getaffinity
 #include <pthread.h>
+#include <sched.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -29,11 +31,7 @@
 #define MAX_MATRIX_SIZE 100000
 
 #ifdef MY_PAPI
-// ! NOTE: num. max. of events is 6. More and PAPI will throw an error
-// TODO: Modify this lines:
-// char *file = "../../../my_papi/conf/events_pc.cfg";
-char *file = "../../../my_papi/conf/events_node_matmul.cfg";
-// char *file = "../../../my_papi/conf/events_laptop.cfg";
+char *file = "../../../my_papi/conf/events_matmul.cfg";
 // char *csv_file = "out/C_mat-mul.csv";
 #endif
 
@@ -170,21 +168,20 @@ int main(int argc, char const *argv[])
     }
 
 #ifdef MY_PAPI
-    // Set the common variables for my_PAPI execution
-    // int *cpus = NULL;
-    // int num_cpus = 1;
-    int num_cpus = 30;
-    int cpus_list[num_cpus];
-    for(int i = 2; i < 32; i++)
+    // Measure the cpus this process can run on (see taskset)
+    int num_cpus = 0;
+    int cpus[MAX_CPUS];
+    cpu_set_t cpu_set;
+    if (sched_getaffinity(0, sizeof(cpu_set), &cpu_set) != 0)
     {
-        cpus_list[i-2] = i;
+        perror("[ERROR] Couldn't get the list of cpus");
+        return EXIT_FAILURE;
     }
-    int *cpus = cpus_list;
-    // // If the measure is multihread, we have to modify the values
-    // if (Mul_type == MULTITHREAD)
-    // {
-    //     num_cpus = my_get_total_cpus();
-    // }
+    for (int i = 0; i < CPU_SETSIZE && num_cpus < MAX_CPUS; i++)
+    {
+        if (CPU_ISSET(i, &cpu_set))
+            cpus[num_cpus++] = i;
+    }
 
     // ! Start measure
     my_prepare_measure(file, num_cpus, cpus);

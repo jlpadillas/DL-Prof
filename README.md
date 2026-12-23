@@ -110,14 +110,21 @@ One line per CPU and event, in the form `cpu:value::event`.
 | `tests/mat-mul` | Matrix multiplication in C and Python, used to check the counters against `perf` |
 | `tests/tensorflow` | MNIST, Fashion-MNIST and CIFAR-100 experiments |
 
+## Choosing the CPUs
+
+The callbacks and the test programs measure the CPUs the process is allowed to run on, so `taskset` controls both. The Makefiles and scripts use every CPU by default. To repeat the setup of the thesis, a 32-thread server with two CPUs left free:
+
+```bash
+make -C tests/mat-mul/C compile
+make -C tests/mat-mul/C run CPUS=2-31 CPU=2
+```
+
 ## Known limitations
 
-The code is kept as it was used for the thesis, on a 32-thread server:
-
-- The Keras callbacks and the test programs measure CPUs 2 to 31. On a smaller machine, edit that range.
-- Several test programs use paths from that server or event files that are not in the repository. Point them to a file in `my_papi/conf`.
-- The library handles up to 64 CPUs and 10 events, and the processor may allow fewer events at once.
+- The event presets were chosen for the Intel server of the thesis. Other processors may need different names, or fewer events at once.
+- The library handles up to 64 CPUs and 10 events.
 - Any PAPI error ends the program.
+- The MNIST scripts were written for the TensorFlow 2 and Model Garden versions of 2021 and may need changes with current ones.
 
 ## Credits
 
