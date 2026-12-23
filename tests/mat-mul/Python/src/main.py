@@ -5,7 +5,7 @@
 __author__ = "Juan Luis Padilla Salomé"
 __copyright__ = "Copyright 2021"
 __credits__ = ["University of Cantabria", "Pablo Abad", "Pablo Prieto"]
-__license__ = "GPL"
+__license__ = "GPL-3.0"
 __version__ = "1.0.0"
 __maintainer__ = "Juan Luis Padilla Salomé"
 __email__ = "juan-luis.padilla@alumnos.unican.es"

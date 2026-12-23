@@ -130,4 +130,8 @@ make -C tests/mat-mul/C run CPUS=2-31 CPU=2
 
 Author: Juan Luis Padilla Salomé. Credits: University of Cantabria, Pablo Abad and Pablo Prieto.
 
-The MNIST experiments are adapted from the [TensorFlow Model Garden](https://github.com/tensorflow/models) (Apache 2.0).
+## License
+
+DL-Prof is released under the [GNU General Public License v3.0](LICENSE).
+
+The scripts in `tests/tensorflow/mnist` are adapted from the [TensorFlow Model Garden](https://github.com/tensorflow/models) and keep their Apache 2.0 notice.
